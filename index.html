@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#04060c" />
+<title>Uchenna — Investor Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04060c; --bg-2: #070b14;
+    --panel: rgba(12, 17, 30, 0.6); --panel-2: rgba(19, 24, 38, 0.72);
+    --border: rgba(120, 160, 255, 0.14); --border-bright: rgba(120, 160, 255, 0.32);
+    --text: #e8edff; --muted: #7c8aa8; --muted-2: #4a556e;
+    --gold: #f7931a; --gold-glow: rgba(247, 147, 26, 0.5);
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+    --blue: #3b82f6; --blue-glow: rgba(59, 130, 246, 0.35);
+    --purple: #a855f7; --purple-glow: rgba(168, 85, 247, 0.35);
+    --radius: clamp(12px, 1.8vw, 18px);
+    --gap: clamp(10px, 1.6vw, 16px);
+    --pad: clamp(14px, 2.4vw, 24px);
+    --fs-xs: clamp(10px, 1.4vw, 11.5px);
+    --fs-sm: clamp(11.5px, 1.6vw, 13px);
+    --fs-base: clamp(12.5px, 1.8vw, 14px);
+    --fs-md: clamp(14px, 2.2vw, 16px);
+    --fs-lg: clamp(16px, 2.8vw, 19px);
+    --fs-xl: clamp(18px, 3.4vw, 24px);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Monaco, monospace;
+    --font-display: 'Orbitron', 'Inter', sans-serif;
+
+    /* Christmas accents */
+    --xmas-red: #dc2626;
+    --xmas-red-glow: rgba(220, 38, 38, 0.5);
+    --xmas-green: #16a34a;
+    --xmas-green-glow: rgba(22, 163, 74, 0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: var(--font-sans); background: var(--bg); color: var(--text);
+    min-height: 100vh; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-size: var(--fs-base); line-height: 1.5;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .aurora {
+    position: fixed; inset: -20%; z-index: -3;
+    background:
+      radial-gradient(600px 400px at 15% 10%, rgba(59,130,246,0.14), transparent 65%),
+      radial-gradient(700px 500px at 85% 20%, rgba(220,38,38,0.12), transparent 65%),
+      radial-gradient(600px 400px at 50% 90%, rgba(22,163,74,0.10), transparent 65%),
+      linear-gradient(180deg, #04060c 0%, #070b14 100%);
+  }
+  .noise {
+    position: fixed; inset: 0; z-index: -1; opacity: 0.03; pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ============================================================
+     SNOWFALL (fixed, z-index high enough to be visible but below modals)
+     ============================================================ */
+  .snow-layer {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 250;
+    overflow: hidden;
+    contain: strict;
+  }
+  .snowflake {
+    position: absolute; top: -10px;
+    color: #fff;
+    opacity: 0.85;
+    text-shadow: 0 0 6px rgba(255,255,255,0.5);
+    animation-name: snowfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+  }
+  @keyframes snowfall {
+    0% {
+      transform: translate3d(0, -10vh, 0) rotate(0deg);
+    }
+    100% {
+      transform: translate3d(var(--drift, 40px), 110vh, 0) rotate(var(--spin, 360deg));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .snow-layer { display: none; }
+  }
+
+  /* ============================================================
+     LOGIN VIEW
+     ============================================================ */
+  .login-view {
+    min-height: 100vh;
+    display: grid; place-items: center;
+    padding: clamp(20px, 4vw, 40px);
+    padding-top: calc(clamp(20px, 4vw, 40px) + env(safe-area-inset-top));
+    padding-bottom: calc(clamp(20px, 4vw, 40px) + env(safe-area-inset-bottom));
+    position: relative;
+  }
+  .login-view.hidden { display: none; }
+  .login-card {
+    width: 100%; max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: clamp(24px, 4vw, 44px);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7), 0 0 0 1px rgba(220,38,38,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+  .login-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--xmas-red), var(--xmas-green), transparent);
+    opacity: 0.8;
+  }
+
+  /* Christmas tree decoration inside login card */
+  .xmas-tree {
+    position: absolute;
+    top: 12px; right: 12px;
+    width: clamp(56px, 14vw, 88px);
+    height: clamp(56px, 14vw, 88px);
+    pointer-events: none;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.4));
+    animation: treeSway 3s ease-in-out infinite;
+    z-index: 1;
+  }
+  @keyframes treeSway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+  .xmas-tree .star {
+    position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 16px; height: 16px;
+    background: radial-gradient(circle, #fff8b0, #ffd700 40%, #ffb700 80%);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    filter: drop-shadow(0 0 6px #ffd700);
+    animation: starGlow 1.5s ease-in-out infinite;
+  }
+  @keyframes starGlow {
+    0%, 100% { filter: drop-shadow(0 0 4px #ffd700); opacity: 0.9; }
+    50% { filter: drop-shadow(0 0 12px #fff8b0); opacity: 1; }
+  }
+  .xmas-tree .layer {
+    position: absolute; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 26px solid var(--xmas-green);
+    filter: drop-shadow(0 0 4px rgba(34, 197, 94, 0.5));
+  }
+  .xmas-tree .layer.l1 { top: 12px; border-left-width: 14px; border-right-width: 14px; border-bottom-width: 20px; }
+  .xmas-tree .layer.l2 { top: 28px; border-left-width: 18px; border-right-width: 18px; border-bottom-width: 24px; }
+  .xmas-tree .layer.l3 { top: 44px; border-left-width: 22px; border-right-width: 22px; border-bottom-width: 28px; }
+  .xmas-tree .trunk {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 8px; height: 10px;
+    background: #7c2d12; border-radius: 2px;
+  }
+  .xmas-tree .ornament {
+    position: absolute;
+    width: 5px; height: 5px; border-radius: 50%;
+    box-shadow: 0 0 6px currentColor;
+    animation: ornamentTwinkle 1.8s ease-in-out infinite;
+  }
+  .xmas-tree .ornament.r { background: var(--xmas-red); color: var(--xmas-red); }
+  .xmas-tree .ornament.g { background: #fde68a; color: #fde68a; }
+  .xmas-tree .ornament.b { background: var(--blue); color: var(--blue); }
+  .xmas-tree .ornament.o1 { top: 20px; left: 38%; animation-delay: 0s; }
+  .xmas-tree .ornament.o2 { top: 30px; left: 58%; animation-delay: 0.4s; }
+  .xmas-tree .ornament.o3 { top: 42px; left: 32%; animation-delay: 0.8s; }
+  .xmas-tree .ornament.o4 { top: 46px; left: 62%; animation-delay: 1.2s; }
+  .xmas-tree .ornament.o5 { top: 60px; left: 45%; animation-delay: 0.6s; }
+  @keyframes ornamentTwinkle {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  .login-brand {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px;
+    padding-right: 80px; /* make room for tree */
+  }
+  .login-brand .brand-orb {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--xmas-red), var(--xmas-green), var(--xmas-red));
+    display: grid; place-items: center; position: relative;
+    box-shadow: 0 0 24px var(--xmas-red-glow);
+    flex-shrink: 0;
+  }
+  .login-brand .brand-orb::before {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), #04060c 70%);
+  }
+  .login-brand .brand-orb span {
+    position: relative; z-index: 1;
+    font-family: var(--font-display); font-weight: 800;
+    font-size: 17px; color: #fff;
+  }
+  .login-brand .brand-title {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: 15px; letter-spacing: 1px; line-height: 1.1;
+  }
+  .login-brand .brand-title b { color: var(--xmas-red); }
+  .login-brand .brand-sub {
+    font-family: var(--font-mono); font-size: var(--fs-xs);
+    color: var(--muted); letter-spacing: 0.5px; margin-top: 2px;
+  }
+
+  .login-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(220,38,38,0.16), rgba(22,163,74,0.16));
+    border: 1px solid rgba(220,38,38,0.3);
+    font-size: 26px; margin-bottom: 20px;
+    box-shadow: 0 0 28px rgba(220,38,38,0.22);
+  }
+  .login-card h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 3.5vw, 26px);
+    letter-spacing: -0.3px;
+    margin-bottom: 10px;
+  }
+  .login-card p {
+    color: var(--muted); font-size: var(--fs-base);
+    margin-bottom: 24px; line-height: 1.6;
+  }
+
+  .id-input-wrap { position: relative; margin-bottom: 10px; }
+  .id-input-wrap input {
+    width: 100%;
+    padding: 16px 48px 16px 16px;
+    border-radius: 12px;
+    background: rgba(11,15,24,0.7);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: clamp(13px, 2.2vw, 15px);
+    letter-spacing: 1px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .id-input-wrap input:focus {
+    border-color: var(--xmas-red);
+    box-shadow: 0 0 0 4px rgba(220,38,38,0.12);
+  }
+  .id-input-wrap input::placeholder {
+    color: var(--muted-2); letter-spacing: 0.5px;
+  }
+  .id-input-wrap input.invalid { border-color: rgba(239,68,68,0.7); }
+  .id-input-wrap .pulse-ring {
+    position: absolute; right: 16px; top: 50%;
+    transform: translateY(-50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--xmas-red); box-shadow: 0 0 10px var(--xmas-red);
+    animation: blink 1.5s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  .login-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--xmas-red), var(--xmas-green));
+    color: #fff;
+    font-weight: 700; font-size: var(--fs-base);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    min-height: 50px;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 8px 24px -6px rgba(220,38,38,0.6);
+    transition: transform 0.1s, box-shadow 0.2s, opacity 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-btn::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  .login-btn:hover::before { transform: translateX(100%); }
+  .login-btn:active { transform: scale(0.98); }
+  .login-btn:hover { box-shadow: 0 10px 32px -6px rgba(220,38,38,0.8); }
+  .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .login-error {
+    margin-top: 12px;
+    font-size: var(--fs-xs);
+    color: var(--red);
+    text-align: center;
+    min-height: 16px;
+    font-weight: 500;
+  }
+  .login-footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--muted-2);
+    text-align: center;
+  }
+  .login-footer .merry {
+    display: inline-block;
+    font-family: var(--font-display);
+    color: var(--xmas-red);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    font-size: var(--fs-xs);
+    margin-bottom: 6px;
+    text-shadow: 0 0 12px var(--xmas-red-glow);
+  }
+
+  /* ============================================================
+     APP VIEW
+     ============================================================ */
+  .app-view { display: none; }
+  .app-view.active { display: block; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: clamp(10px, 1.6vw, 14px) clamp(14px, 3vw, 32px);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    background: rgba(4, 6, 12, 0.7); border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .tb-left { display: flex; align-items: center; gap: clamp(10px, 1.6vw, 16px); min-width: 0; }
+  .brand-orb {
+    width: clamp(28px, 4.6vw, 34px); height: clamp(28px, 4.6vw, 34px);
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--xmas-red), var(--xmas-green), var(--xmas-red));
+    display: grid; place-items: center; position: relative;
+    box-shadow: 0 0 20px var(--xmas-red-glow); flex-shrink: 0;
+  }
+  .brand-orb::before {
+    content: ""; position: absolute; inset: 3px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), #04060c 70%);
+  }
+  .brand-orb span {
+    position: relative; z-index: 1;
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(12px, 2vw, 15px); color: #fff;
+  }
+  .tb-title { min-width: 0; }
+  .tb-title h1 {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(12px, 2vw, 15px); letter-spacing: 1px; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tb-title h1 b { color: var(--xmas-red); }
+  .tb-title .tb-sub {
+    font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono);
+    letter-spacing: 0.5px; margin-top: 2px;
+  }
+  .tb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .investor-chip {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(20px); font-size: var(--fs-sm); font-weight: 600;
+    max-width: 320px;
+  }
+  .investor-chip .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--xmas-red), var(--xmas-green));
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 12px; color: #fff;
+    flex-shrink: 0;
+  }
+  .investor-chip .meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .investor-chip .name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    line-height: 1.2; font-size: var(--fs-sm); color: var(--text);
+  }
+  .investor-chip .email {
+    font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+    letter-spacing: 0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    line-height: 1.2;
+  }
+  .investor-chip .id {
+    font-family: var(--font-mono); font-size: 10px; color: var(--muted-2);
+    letter-spacing: 0.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    line-height: 1.2;
+  }
+  .logout-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.35);
+    color: var(--red);
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    font-family: var(--font-sans);
+  }
+  .logout-btn:hover {
+    background: rgba(239,68,68,0.24);
+    border-color: rgba(239,68,68,0.6);
+    transform: scale(1.05);
+  }
+  .logout-btn:active { transform: scale(0.95); }
+  @media (max-width: 640px) {
+    .tb-sub { display: none; }
+    .investor-chip .meta { max-width: 130px; }
+    .investor-chip { padding-right: 4px; max-width: 220px; }
+  }
+  @media (max-width: 420px) {
+    .investor-chip .id { display: none; }
+    .investor-chip .meta { max-width: 120px; }
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: clamp(14px, 2.4vw, 28px); }
+  .tabs {
+    display: flex; gap: 4px; padding: 4px;
+    border-radius: 14px; background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    margin-bottom: var(--gap); overflow-x: auto;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: clamp(9px, 1.4vw, 11px) clamp(12px, 2vw, 18px);
+    border-radius: 10px; color: var(--muted);
+    font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+    white-space: nowrap; flex: 1; text-align: center; min-height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: linear-gradient(135deg, rgba(220,38,38,0.16), rgba(22,163,74,0.10));
+    color: #fca5a5; box-shadow: 0 0 0 1px rgba(220,38,38,0.32);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: var(--pad);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    position: relative; overflow: hidden; min-width: 0;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+    pointer-events: none;
+  }
+  .card h3 {
+    font-size: var(--fs-xs); color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px;
+  }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: var(--gap); margin-bottom: var(--gap);
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: var(--pad);
+    position: relative; overflow: hidden;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .kpi.primary {
+    background: linear-gradient(135deg, rgba(220,38,38,0.16), rgba(220,38,38,0.04) 55%, rgba(19,24,38,0.7));
+    border-color: rgba(220,38,38,0.25);
+  }
+  .kpi.primary::after {
+    content: ""; position: absolute; right: -40px; top: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(220,38,38,0.24), transparent 70%);
+    pointer-events: none;
+  }
+  .kpi.payout {
+    background: radial-gradient(300px 150px at 100% 0%, rgba(168,85,247,0.18), transparent 65%), var(--panel);
+    border-color: rgba(168,85,247,0.25);
+  }
+  .kpi.maturity {
+    background: radial-gradient(300px 150px at 100% 0%, rgba(59,130,246,0.18), transparent 65%), var(--panel);
+    border-color: rgba(59,130,246,0.35);
+  }
+  .kpi-label {
+    font-size: var(--fs-xs); color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.1px; margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(24px, 4vw, 36px); letter-spacing: -1px; line-height: 1;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .kpi.primary .kpi-value { color: #fca5a5; }
+  .kpi.payout .kpi-value { color: var(--purple); }
+  .kpi.maturity .kpi-value { color: var(--blue); }
+  .kpi-sub {
+    font-size: var(--fs-xs); color: var(--muted);
+    margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .pill {
+    padding: 3px 8px; border-radius: 999px;
+    font-size: var(--fs-xs); font-weight: 600;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    font-family: var(--font-mono); white-space: nowrap;
+  }
+  .pill.green { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.28); color: var(--green); }
+  .pill.amber { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.28); color: var(--amber); }
+  .pill.blue { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.28); color: var(--blue); }
+  .pill.purple { background: rgba(168,85,247,0.14); border-color: rgba(168,85,247,0.28); color: var(--purple); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .phase-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--fs-xs); font-weight: 600;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(34,197,94,0.14); color: var(--green);
+    border: 1px solid rgba(34,197,94,0.3); margin-bottom: 14px;
+  }
+  .phase-pill.sat { background: rgba(168,85,247,0.14); color: var(--purple); border-color: rgba(168,85,247,0.32); }
+  .phase-pill.sun { background: rgba(138,148,171,0.14); color: var(--muted); border-color: var(--border-bright); }
+  .phase-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+    animation: blink 1.6s infinite;
+  }
+  .countdown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 12px); }
+  .cd-box {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: clamp(12px, 2.4vw, 18px) 6px;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .cd-num {
+    font-family: var(--font-mono); font-size: clamp(22px, 5vw, 34px);
+    font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+    color: var(--xmas-red); text-shadow: 0 0 20px var(--xmas-red-glow);
+  }
+  .cd-lbl {
+    font-size: var(--fs-xs); color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.4px; margin-top: 6px; font-weight: 600;
+  }
+  .cycle-bar {
+    height: 6px; border-radius: 999px; background: rgba(255,255,255,0.06);
+    margin-top: 14px; overflow: hidden;
+  }
+  .cycle-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-green));
+    transition: width 0.5s ease; box-shadow: 0 0 12px var(--xmas-red-glow);
+  }
+  .cycle-bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: var(--fs-xs); color: var(--muted-2);
+    margin-top: 8px; text-transform: uppercase;
+    letter-spacing: 0.8px; font-weight: 600;
+  }
+  .cycle-note { font-size: var(--fs-sm); color: var(--muted); margin-top: 14px; line-height: 1.5; }
+
+  .claim-amount {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(28px, 6vw, 42px); letter-spacing: -1.5px; line-height: 1.05;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .claim-amount.profit { color: var(--purple); text-shadow: 0 0 30px var(--purple-glow); }
+  .claim-amount.maturity { color: var(--blue); text-shadow: 0 0 30px var(--blue-glow); }
+  .claim-head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 6px; gap: 10px;
+  }
+  .claim-rate {
+    font-size: var(--fs-xs); font-weight: 700;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(168,85,247,0.16); color: var(--purple);
+    border: 1px solid rgba(168,85,247,0.32);
+    letter-spacing: 0.4px; white-space: nowrap;
+  }
+  .claim-status { font-size: var(--fs-sm); color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  @media (max-width: 480px) { .method-grid { grid-template-columns: 1fr; } }
+  .field-block { display: flex; flex-direction: column; gap: 5px; }
+  .field-block label {
+    font-size: var(--fs-xs); color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .field-block select, .field-block input {
+    width: 100%; padding: 11px 12px; border-radius: 10px;
+    background: rgba(11,15,24,0.7); border: 1px solid var(--border-bright);
+    color: var(--text); font-size: var(--fs-sm); outline: none;
+    font-family: var(--font-sans);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field-block select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%237c8aa8' d='M1 1l5 5 5-5'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .field-block input { font-family: var(--font-mono); font-size: var(--fs-xs); }
+  .field-block select:focus, .field-block input:focus {
+    border-color: var(--xmas-red); box-shadow: 0 0 0 4px rgba(220,38,38,0.12);
+  }
+  .field-block input.invalid { border-color: rgba(239,68,68,0.7); }
+  .field-block input.valid { border-color: rgba(34,197,94,0.6); }
+  .field-hint { font-size: var(--fs-xs); color: var(--muted); min-height: 14px; line-height: 1.3; }
+  .field-hint.err { color: var(--red); }
+  .field-hint.ok { color: var(--green); }
+  .fee-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: var(--fs-sm); color: var(--muted);
+  }
+  .fee-row .mono { color: var(--text); font-weight: 600; }
+  .claim-btn {
+    width: 100%; margin-top: 14px;
+    padding: clamp(12px, 2vw, 14px) clamp(16px, 2.4vw, 22px);
+    border-radius: 12px; border: none;
+    font-size: var(--fs-base); font-weight: 700;
+    cursor: pointer; min-height: 46px;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, box-shadow 0.2s, opacity 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    white-space: nowrap; font-family: var(--font-sans);
+  }
+  .claim-btn:active { transform: scale(0.98); }
+  .claim-btn.purple {
+    background: linear-gradient(135deg, var(--purple), #c084fc); color: #fff;
+    box-shadow: 0 8px 24px -6px rgba(168,85,247,0.6);
+  }
+  .claim-btn.blue {
+    background: linear-gradient(135deg, var(--blue), #60a5fa); color: #fff;
+    box-shadow: 0 8px 24px -6px rgba(59,130,246,0.6);
+  }
+  .claim-btn:disabled {
+    opacity: 0.35; cursor: not-allowed; box-shadow: none;
+    background: var(--panel-2); color: var(--muted);
+  }
+
+  .feed { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; padding-right: 4px; -webkit-overflow-scrolling: touch; }
+  .feed::-webkit-scrollbar { width: 6px; }
+  .feed::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+  .feed-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: clamp(10px, 1.6vw, 12px) clamp(10px, 1.6vw, 14px);
+    background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border);
+    font-size: var(--fs-sm); gap: 10px;
+  }
+  .feed-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .side-badge {
+    width: clamp(26px, 5vw, 32px); height: clamp(26px, 5vw, 32px);
+    border-radius: 9px; display: grid; place-items: center;
+    font-weight: 800; font-size: var(--fs-xs); flex-shrink: 0;
+  }
+  .side-badge.buy { background: rgba(34,197,94,0.14); color: var(--green); }
+  .side-badge.sell { background: rgba(239,68,68,0.14); color: var(--red); }
+  .feed-title { font-weight: 600; font-size: var(--fs-sm); }
+  .feed-meta { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
+  .feed-right { text-align: right; flex-shrink: 0; }
+  .feed-price { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 500; }
+  .feed-pnl { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; margin-top: 2px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  th {
+    text-align: left; padding: 10px 12px; color: var(--muted);
+    font-weight: 600; font-size: var(--fs-xs);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 12px; border-bottom: 1px solid var(--border); }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.025); }
+  tbody tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .asset-tag { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--fs-sm); }
+  .asset-dot {
+    width: clamp(20px, 4vw, 24px); height: clamp(20px, 4vw, 24px);
+    border-radius: 50%; display: grid; place-items: center;
+    font-size: var(--fs-xs); font-weight: 800; color: #000; flex-shrink: 0;
+  }
+  .asset-dot.BTC { background: linear-gradient(135deg, #f7931a, #ffb84d); }
+  .asset-dot.ETH { background: linear-gradient(135deg, #627eea, #8b9ff5); }
+  .asset-dot.USDT { background: linear-gradient(135deg, #26a17b, #4ed4a6); }
+  .asset-dot.SOL { background: linear-gradient(135deg, #9945ff, #c084fc); }
+  .status {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+  }
+  .status.paid { background: rgba(34,197,94,0.14); color: var(--green); border: 1px solid rgba(34,197,94,0.28); }
+  .status.locked { background: rgba(245,158,11,0.14); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .status.unlocked { background: rgba(59,130,246,0.14); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
+  .status.matured { background: rgba(34,197,94,0.14); color: var(--green); border: 1px solid rgba(34,197,94,0.28); }
+  .empty { text-align: center; padding: clamp(30px, 6vw, 50px) 20px; color: var(--muted); font-size: var(--fs-sm); }
+
+  /* NOT-INVESTED BANNER */
+  .not-invested-banner {
+    background:
+      radial-gradient(500px 200px at 50% 0%, rgba(59,130,246,0.16), transparent 65%),
+      var(--panel);
+    border: 1px solid rgba(59,130,246,0.32);
+    border-radius: var(--radius);
+    padding: clamp(24px, 4vw, 40px);
+    text-align: center;
+    margin-bottom: var(--gap);
+    backdrop-filter: blur(20px);
+  }
+  .not-invested-banner .nib-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(59,130,246,0.18), rgba(168,85,247,0.18));
+    border: 1px solid rgba(59,130,246,0.35);
+    font-size: 32px; margin: 0 auto 20px;
+    box-shadow: 0 0 32px rgba(59,130,246,0.25);
+  }
+  .not-invested-banner h2 {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(20px, 3.5vw, 28px);
+    letter-spacing: -0.3px; margin-bottom: 10px;
+  }
+  .not-invested-banner p {
+    color: var(--muted); font-size: var(--fs-md);
+    line-height: 1.6; max-width: 480px; margin: 0 auto 20px;
+  }
+  .nib-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 12px;
+    margin-top: 24px;
+    text-align: left;
+  }
+  .nib-step {
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+  }
+  .nib-step .nib-num {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs); font-weight: 700;
+    color: var(--xmas-red); letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .nib-step .nib-text {
+    font-size: var(--fs-sm); color: var(--text);
+    font-weight: 500; line-height: 1.4;
+  }
+
+  /* REVIEW SHEET */
+  .review-overlay {
+    position: fixed; inset: 0; z-index: 300; background: rgba(4, 6, 12, 0.85);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s; overflow-y: auto;
+  }
+  .review-overlay.open { opacity: 1; pointer-events: auto; }
+  .review-sheet {
+    width: 100%; max-width: 440px;
+    background: rgba(19, 24, 38, 0.98); border: 1px solid var(--border-bright);
+    border-radius: 18px; padding: clamp(20px, 4vw, 28px);
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.9);
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    max-height: calc(100vh - 40px); overflow-y: auto;
+  }
+  .review-overlay.open .review-sheet { transform: translateY(0) scale(1); }
+  .review-sheet h2 { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; margin-bottom: 16px; }
+  .review-rows { display: flex; flex-direction: column; gap: 2px; margin-bottom: 18px; }
+  .review-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: var(--fs-sm); padding: 10px 0;
+    border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .review-row:last-child { border-bottom: none; }
+  .review-row span:first-child { color: var(--muted); flex-shrink: 0; }
+  .review-row span:last-child { font-family: var(--font-mono); font-weight: 600; text-align: right; word-break: break-all; }
+  .review-actions { display: flex; gap: 10px; }
+  .btn-ghost {
+    flex: 1; padding: 12px; border-radius: 10px;
+    background: transparent; border: 1px solid var(--border-bright);
+    color: var(--text); font-weight: 600; font-size: var(--fs-sm);
+    cursor: pointer; min-height: 44px; -webkit-tap-highlight-color: transparent;
+    font-family: var(--font-sans);
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: calc(20px + env(safe-area-inset-bottom));
+    right: 20px; left: 20px; margin-left: auto;
+    max-width: min(340px, calc(100vw - 40px));
+    background: rgba(12, 17, 30, 0.96); border: 1px solid var(--border-bright);
+    padding: 13px 18px; border-radius: 12px;
+    font-size: var(--fs-sm); font-weight: 500;
+    box-shadow: 0 20px 50px -10px rgba(0,0,0,0.8);
+    backdrop-filter: blur(20px); opacity: 0; transform: translateY(16px);
+    transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+    pointer-events: none; z-index: 400;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { border-color: rgba(34,197,94,0.5); }
+  .toast.err { border-color: rgba(239,68,68,0.5); }
+
+  /* INACTIVITY WARNING BANNER */
+  .idle-banner {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 500;
+    background: linear-gradient(90deg, rgba(245,158,11,0.95), rgba(239,68,68,0.95));
+    color: #fff;
+    padding: 14px 20px;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    box-shadow: 0 8px 24px -8px rgba(0,0,0,0.7);
+    transform: translateY(-100%);
+    transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+    font-weight: 600;
+  }
+  .idle-banner.show { transform: translateY(0); }
+  .idle-banner .ib-text {
+    display: flex; align-items: center; gap: 10px;
+    font-size: var(--fs-sm);
+    flex: 1; min-width: 0;
+  }
+  .idle-banner .ib-icon { font-size: 18px; }
+  .idle-banner .ib-count {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    padding: 2px 8px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+  }
+  .idle-banner .ib-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    font-weight: 700; font-size: var(--fs-sm);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    font-family: var(--font-sans);
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .idle-banner .ib-btn:hover { background: rgba(0,0,0,0.5); }
+  @media (max-width: 480px) {
+    .idle-banner { flex-direction: column; align-items: stretch; gap: 10px; }
+    .idle-banner .ib-btn { width: 100%; }
+  }
+
+  /* ============================================================
+     BOT WELCOME — floating chat bubble + toggle button
+     ============================================================ */
+  .bot-toggle {
+    position: fixed;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    right: calc(20px + env(safe-area-inset-right));
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--xmas-red), var(--xmas-green));
+    color: #fff;
+    font-size: 24px;
+    border: none;
+    cursor: pointer;
+    display: none; /* shown once logged in */
+    align-items: center; justify-content: center;
+    box-shadow: 0 10px 32px -8px rgba(0,0,0,0.6), 0 0 24px var(--xmas-red-glow);
+    z-index: 260;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .bot-toggle.show { display: flex; }
+  .bot-toggle:hover { transform: scale(1.08); box-shadow: 0 12px 40px -8px rgba(0,0,0,0.7), 0 0 32px var(--xmas-red-glow); }
+  .bot-toggle:active { transform: scale(0.95); }
+  .bot-toggle .badge {
+    position: absolute; top: -4px; right: -4px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fde68a; color: #1a1206;
+    font-size: 10px; font-weight: 800;
+    display: grid; place-items: center;
+    box-shadow: 0 0 8px #fde68a;
+    animation: badgePulse 1.8s infinite;
+  }
+  @keyframes badgePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+
+  .bot-bubble {
+    position: fixed;
+    bottom: calc(90px + env(safe-area-inset-bottom));
+    right: calc(20px + env(safe-area-inset-right));
+    width: min(340px, calc(100vw - 40px));
+    background: rgba(12, 17, 30, 0.98);
+    border: 1px solid rgba(220,38,38,0.4);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 60px -10px rgba(0,0,0,0.85), 0 0 32px rgba(220,38,38,0.22);
+    backdrop-filter: blur(20px);
+    z-index: 260;
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    transition: opacity 0.35s cubic-bezier(0.22,1,0.36,1), transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    pointer-events: none;
+    display: none;
+  }
+  .bot-bubble.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .bot-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    right: 26px;
+    width: 16px; height: 16px;
+    background: rgba(12, 17, 30, 0.98);
+    border-right: 1px solid rgba(220,38,38,0.4);
+    border-bottom: 1px solid rgba(220,38,38,0.4);
+    transform: rotate(45deg);
+  }
+  .bot-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .bot-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--xmas-red), var(--xmas-green));
+    display: grid; place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 0 12px var(--xmas-red-glow);
+  }
+  .bot-name {
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .bot-role {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    letter-spacing: 0.3px;
+    margin-top: 1px;
+  }
+  .bot-close {
+    margin-left: auto;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    display: grid; place-items: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.2s;
+  }
+  .bot-close:hover { color: var(--red); border-color: rgba(239,68,68,0.5); }
+  .bot-message {
+    font-size: var(--fs-sm);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    border-left: 3px solid var(--xmas-red);
+    min-height: 40px;
+    overflow-wrap: anywhere;
+  }
+  .bot-message .cursor {
+    display: inline-block;
+    width: 7px; height: 14px;
+    background: var(--xmas-red);
+    margin-left: 2px;
+    animation: blink 0.9s step-end infinite;
+    vertical-align: middle;
+  }
+  .bot-actions {
+    display: flex; gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .bot-action-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.2s;
+    font-family: var(--font-sans);
+    flex: 1;
+    min-width: 100px;
+  }
+  .bot-action-btn:hover { border-color: var(--xmas-red); color: #fca5a5; }
+  .bot-action-btn.primary {
+    background: linear-gradient(135deg, var(--xmas-red), var(--xmas-green));
+    border: none;
+    color: #fff;
+    font-weight: 700;
+  }
+  .bot-action-btn.primary:hover { color: #fff; opacity: 0.92; }
+  @media (max-width: 480px) {
+    .bot-bubble {
+      right: calc(10px + env(safe-area-inset-right));
+      bottom: calc(80px + env(safe-area-inset-bottom));
+      width: calc(100vw - 20px);
+    }
+    .bot-bubble::after { right: 30px; }
+    .bot-toggle {
+      right: calc(12px + env(safe-area-inset-right));
+      bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 640px) {
+    table.card-style, table.card-style thead, table.card-style tbody,
+    table.card-style tr, table.card-style td { display: block; }
+    table.card-style thead { display: none; }
+    table.card-style tr {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px 0; margin-bottom: 8px;
+    }
+    table.card-style td {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 8px 14px;
+      border-bottom: 1px solid var(--border); text-align: right;
+    }
+    table.card-style td:last-child { border-bottom: none; }
+    table.card-style td::before {
+      content: attr(data-label);
+      font-size: var(--fs-xs); font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      text-align: left; flex-shrink: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora"></div>
+<div class="noise"></div>
+
+<!-- SNOWFALL -->
+<div class="snow-layer" id="snow-layer"></div>
+
+<!-- INACTIVITY WARNING BANNER -->
+<div class="idle-banner" id="idle-banner">
+  <div class="ib-text">
+    <span class="ib-icon">⚠</span>
+    <span>You'll be signed out for inactivity in <span class="ib-count" id="idle-count">60</span></span>
+  </div>
+  <button class="ib-btn" id="idle-stay-btn">Stay signed in</button>
+</div>
+
+<!-- LOGIN VIEW -->
+<div class="login-view" id="login-view">
+  <div class="login-card">
+
+    <!-- Christmas tree -->
+    <div class="xmas-tree" aria-hidden="true">
+      <div class="star"></div>
+      <div class="layer l1"></div>
+      <div class="layer l2"></div>
+      <div class="layer l3"></div>
+      <div class="ornament r o1"></div>
+      <div class="ornament g o2"></div>
+      <div class="ornament b o3"></div>
+      <div class="ornament r o4"></div>
+      <div class="ornament g o5"></div>
+      <div class="trunk"></div>
+    </div>
+
+    <div class="login-brand">
+      <div class="brand-orb"><span>₿</span></div>
+      <div>
+        <div class="brand-title">Bitcoin <b>Investor</b></div>
+        <div class="brand-sub">secure dashboard access</div>
+      </div>
+    </div>
+
+    <div class="login-icon">🎄</div>
+    <h2>Enter your Investor ID</h2>
+    <p>Your Investor ID was issued when your account was created. Verify your identity to access your portfolio.</p>
+
+    <div class="id-input-wrap">
+      <input id="investor-id-input" type="text"
+             placeholder="Investor ID"
+             autocomplete="off" spellcheck="false"
+             maxlength="24" />
+      <span class="pulse-ring" id="id-pulse"></span>
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="login-btn" id="login-btn">Verify Your Identity →</button>
+
+    <div class="login-footer">
+      <div class="merry">✦ MERRY CHRISTMAS ✦</div>
+      <div>Lost your ID? Contact support.</div>
+    </div>
+  </div>
+</div>
+
+<!-- APP VIEW -->
+<div class="app-view" id="app-view">
+
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="brand-orb"><span>₿</span></div>
+      <div class="tb-title">
+        <h1>Uchenna <b>Investor</b></h1>
+        <div class="tb-sub">portfolio · payouts · cycle</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="investor-chip" id="investor-chip">
+        <div class="avatar" id="chip-avatar">?</div>
+        <div class="meta">
+          <div class="name" id="chip-name">—</div>
+          <div class="email" id="chip-email">—</div>
+          <div class="id" id="chip-id">—</div>
+        </div>
+        <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="overview">Overview</div>
+      <div class="tab" data-tab="tranches">My Tranches</div>
+      <div class="tab" data-tab="payouts">Payouts</div>
+      <div class="tab" data-tab="activity">Activity</div>
+    </div>
+
+    <div class="panel active" id="panel-overview">
+      <div id="not-invested-banner" class="not-invested-banner" style="display:none">
+        <div class="nib-icon">💼</div>
+        <h2>No investment yet</h2>
+        <p>You're all set up. As soon as you invest, your capital, tranche, and weekly payouts will appear here automatically.</p>
+        <div class="nib-steps">
+          <div class="nib-step">
+            <div class="nib-num">STEP 1</div>
+            <div class="nib-text">Contact the admin to make your first deposit</div>
+          </div>
+          <div class="nib-step">
+            <div class="nib-num">STEP 2</div>
+            <div class="nib-text">Pick a lock term — 3, 6, or 12 months</div>
+          </div>
+          <div class="nib-step">
+            <div class="nib-num">STEP 3</div>
+            <div class="nib-text">Collect 2% weekly profit every Saturday</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi primary">
+          <div class="kpi-label">My Capital</div>
+          <div class="kpi-value" id="kpi-capital">$0</div>
+          <div class="kpi-sub" id="kpi-capital-sub"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Locked</div>
+          <div class="kpi-value" id="kpi-locked">$0</div>
+          <div class="kpi-sub" id="kpi-locked-sub"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Matured &amp; Ready</div>
+          <div class="kpi-value" id="kpi-unlocked">$0</div>
+          <div class="kpi-sub" id="kpi-unlocked-sub"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Earned</div>
+          <div class="kpi-value" id="kpi-earned">$0</div>
+          <div class="kpi-sub" id="kpi-earned-sub">profit + principal returns</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Trade Cycle</h3>
+          <div class="phase-pill" id="phase-pill"><span class="dot"></span><span id="phase-text">—</span></div>
+          <div class="countdown">
+            <div class="cd-box"><div class="cd-num" id="cd-d">0</div><div class="cd-lbl">Days</div></div>
+            <div class="cd-box"><div class="cd-num" id="cd-h">0</div><div class="cd-lbl">Hours</div></div>
+            <div class="cd-box"><div class="cd-num" id="cd-m">0</div><div class="cd-lbl">Minutes</div></div>
+          </div>
+          <div class="cycle-bar"><div class="cycle-bar-fill" id="cycle-bar-fill" style="width:0%"></div></div>
+          <div class="cycle-bar-labels"><span>Monday</span><span>Friday</span><span>Saturday</span></div>
+          <div class="cycle-note" id="cycle-note">—</div>
+        </div>
+
+        <div class="card">
+          <h3>This Saturday's Payout</h3>
+          <div class="claim-head">
+            <div class="claim-amount profit" id="weekly-amount">$0.00</div>
+            <span class="claim-rate">2% / WEEK</span>
+          </div>
+          <div class="claim-status" id="weekly-status">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Activity</h3>
+        <div id="recent-activity"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-tranches">
+      <div class="kpi-grid">
+        <div class="kpi payout" id="profit-card">
+          <div class="kpi-label">Weekly Profit Ready</div>
+          <div class="claim-amount profit" id="claim-profit-amount" style="font-size:clamp(24px,4vw,32px)">$0.00</div>
+          <div class="claim-status" id="claim-profit-status">—</div>
+        </div>
+        <div class="kpi maturity" id="maturity-card">
+          <div class="kpi-label">Matured Capital Ready</div>
+          <div class="claim-amount maturity" id="claim-maturity-amount" style="font-size:clamp(24px,4vw,32px)">$0.00</div>
+          <div class="claim-status" id="claim-maturity-status">—</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:var(--gap)">
+        <h3>Claim Weekly Profit</h3>
+        <div class="method-grid">
+          <div class="field-block">
+            <label for="profit-asset">Withdrawal Asset</label>
+            <select id="profit-asset">
+              <option value="BTC">Bitcoin (BTC)</option>
+              <option value="ETH">Ethereum (ETH)</option>
+              <option value="USDT">Tether (USDT)</option>
+              <option value="SOL">Solana (SOL)</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label for="profit-network">Network</label>
+            <select id="profit-network"></select>
+          </div>
+        </div>
+        <div class="field-block" style="margin-top:10px">
+          <label for="profit-wallet">Destination Wallet</label>
+          <input id="profit-wallet" type="text" placeholder="Wallet address" autocomplete="off" spellcheck="false" />
+          <div class="field-hint" id="profit-wallet-hint"></div>
+        </div>
+        <div class="fee-row">
+          <span>Estimated network fee</span>
+          <span class="mono" id="profit-fee">—</span>
+        </div>
+        <button class="claim-btn purple" id="profit-claim-btn" disabled>Claim Weekly Profit</button>
+      </div>
+
+      <div class="card" id="maturity-card-panel" style="margin-bottom:var(--gap);display:none">
+        <h3>Claim Matured Capital</h3>
+        <div class="method-grid">
+          <div class="field-block">
+            <label for="maturity-asset">Withdrawal Asset</label>
+            <select id="maturity-asset">
+              <option value="BTC">Bitcoin (BTC)</option>
+              <option value="ETH">Ethereum (ETH)</option>
+              <option value="USDT">Tether (USDT)</option>
+              <option value="SOL">Solana (SOL)</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label for="maturity-network">Network</label>
+            <select id="maturity-network"></select>
+          </div>
+        </div>
+        <div class="field-block" style="margin-top:10px">
+          <label for="maturity-wallet">Destination Wallet</label>
+          <input id="maturity-wallet" type="text" placeholder="Wallet address" autocomplete="off" spellcheck="false" />
+          <div class="field-hint" id="maturity-wallet-hint"></div>
+        </div>
+        <button class="claim-btn blue" id="maturity-claim-btn" disabled>Claim Matured Capital</button>
+      </div>
+
+      <div class="card">
+        <h3>My Tranches</h3>
+        <div class="table-wrap">
+          <div id="tranches-table"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-payouts">
+      <div class="card">
+        <h3>Payout History</h3>
+        <div class="table-wrap">
+          <div id="payout-history"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-activity">
+      <div class="card">
+        <h3>Live Trading Activity</h3>
+        <div class="feed" id="feed"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW SHEET -->
+<div class="review-overlay" id="review-overlay">
+  <div class="review-sheet" role="dialog" aria-modal="true">
+    <h2 id="review-title">Confirm Payout</h2>
+    <div class="review-rows" id="review-rows"></div>
+    <div class="review-actions">
+      <button class="btn-ghost" id="review-cancel">Cancel</button>
+      <button class="claim-btn purple" id="review-confirm" style="margin-top:0;flex:1">Confirm &amp; Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOT TOGGLE -->
+<button class="bot-toggle" id="bot-toggle" aria-label="Open assistant">
+  🎅
+  <span class="badge" id="bot-badge" style="display:none">1</span>
+</button>
+
+<!-- BOT BUBBLE -->
+<div class="bot-bubble" id="bot-bubble" role="dialog" aria-label="Assistant message">
+  <div class="bot-head">
+    <div class="bot-avatar">🎅</div>
+    <div>
+      <div class="bot-name">Santa Bot</div>
+      <div class="bot-role">Bitcoin Trading System</div>
+    </div>
+    <button class="bot-close" id="bot-close" aria-label="Close">✕</button>
+  </div>
+  <div class="bot-message" id="bot-message"></div>
+  <div class="bot-actions">
+    <button class="bot-action-btn" id="bot-dismiss">Dismiss</button>
+    <button class="bot-action-btn primary" id="bot-cta">Show My Portfolio</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   HARDCODED INVESTOR — Uchenna
+   ============================================================ */
+const INVESTOR_ID = "inv_uchenna";
+const INVESTOR_CODE = "BTS-3P8N-5WZ6-4R7H";
+const INVESTOR_NAME = "Uchenna";
+const INVESTOR_EMAIL = "Julieogbonaya6@gmail.com";
+const INVESTOR_WALLET = "0xUchenna000000000000000000000000000002";
+
+/* ============================================================
+   SESSION + INACTIVITY CONFIG
+   ============================================================ */
+const SESSION_KEY = "btc_investor_session_uchenna";
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+const IDLE_WARNING_MS = 60 * 1000;
+const ACTIVITY_EVENTS = ["mousedown", "mousemove", "keydown", "scroll", "touchstart", "click", "focusin"];
+
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 60 * 1000;
+
+let sys = loadSys();
+let admin = loadAdmin();
+let pendingClaim = null;
+let idleTimer = null;
+let warningTimer = null;
+let warningCountdownTimer = null;
+let warningEndsAt = null;
+let loginAttempts = 0;
+let loginLockedUntil = 0;
+let botTypeTimer = null;
+let botShownThisSession = false;
+
+const SYS_KEY = "btc_sys_client_v1";
+const ADMIN_KEY = "btc_admin_v1";
+const WEEKLY_RATE = 0.02;
+
+const NETWORKS = {
+  BTC:  [{ id: "bitcoin", label: "Bitcoin", fee: 0.00001 }],
+  ETH:  [{ id: "ethereum", label: "Ethereum Mainnet", fee: 0.002 },
+         { id: "arbitrum", label: "Arbitrum One", fee: 0.0002 }],
+  USDT: [{ id: "erc20", label: "Ethereum (ERC-20)", fee: 0.002 },
+         { id: "trc20", label: "Tron (TRC-20)", fee: 0.0001 },
+         { id: "solana", label: "Solana (SPL)", fee: 0.00001 }],
+  SOL:  [{ id: "solana", label: "Solana", fee: 0.00001 }]
+};
+const ADDRESS_RULES = {
+  bitcoin:  { regex: /^(bc1[a-z0-9]{20,}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/, hint: "Starts with bc1, 1, or 3" },
+  ethereum: { regex: /^0x[a-fA-F0-9]{40}$/, hint: "0x + 40 hex characters" },
+  arbitrum: { regex: /^0x[a-fA-F0-9]{40}$/, hint: "0x + 40 hex characters" },
+  erc20:    { regex: /^0x[a-fA-F0-9]{40}$/, hint: "0x + 40 hex characters" },
+  trc20:    { regex: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, hint: "Tron address starts with T" },
+  solana:   { regex: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/, hint: "Base58, 32–44 chars" }
+};
+const LOCK_TERMS = {
+  "3m":  { label: "3 Months",  months: 3  },
+  "6m":  { label: "6 Months",  months: 6  },
+  "12m": { label: "12 Months", months: 12 }
+};
+
+function loadSys() {
+  try {
+    const raw = localStorage.getItem(SYS_KEY);
+    if (!raw) return { prices: { BTC: 65000, ETH: 3200, USDT: 1, SOL: 150 }, trades: [] };
+    return JSON.parse(raw);
+  } catch { return { prices: { BTC: 65000, ETH: 3200, USDT: 1, SOL: 150 }, trades: [] }; }
+}
+function loadAdmin() {
+  try {
+    const raw = localStorage.getItem(ADMIN_KEY);
+    if (!raw) return { investors: [], tranches: [], payouts: [], engine: {} };
+    const p = JSON.parse(raw);
+    return { investors: p.investors || [], tranches: p.tranches || [], payouts: p.payouts || [], engine: p.engine || {} };
+  } catch { return { investors: [], tranches: [], payouts: [], engine: {} }; }
+}
+function saveAdmin() { localStorage.setItem(ADMIN_KEY, JSON.stringify(admin)); }
+
+function price(asset) { return (sys.prices && sys.prices[asset]) || 0; }
+function fmtUsd(n) { return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtNum(n) { return n.toLocaleString(undefined, { maximumFractionDigits: 6 }); }
+function now() { return new Date(); }
+
+/* ============================================================
+   SNOWFALL
+   ============================================================ */
+function initSnowfall() {
+  const layer = document.getElementById("snow-layer");
+  const isMobile = window.innerWidth < 600;
+  const count = isMobile ? 30 : 60;
+  const flakes = ["❄", "❅", "❆", "•", "✻", "✼"];
+  for (let i = 0; i < count; i++) {
+    const f = document.createElement("div");
+    f.className = "snowflake";
+    f.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+    f.style.left = Math.random() * 100 + "%";
+    const size = 8 + Math.random() * 14;
+    f.style.fontSize = size + "px";
+    f.style.animationDuration = (8 + Math.random() * 12) + "s";
+    f.style.animationDelay = (-Math.random() * 10) + "s";
+    f.style.opacity = 0.35 + Math.random() * 0.55;
+    f.style.setProperty("--drift", (Math.random() * 120 - 60) + "px");
+    f.style.setProperty("--spin", (Math.random() * 720 - 360) + "deg");
+    layer.appendChild(f);
+  }
+}
+
+/* ============================================================
+   SEED
+   ============================================================ */
+function ensureSeed() {
+  const existing = admin.investors.find(i => i.id === INVESTOR_ID);
+  if (!existing) {
+    admin.investors.push({
+      id: INVESTOR_ID,
+      investorId: INVESTOR_CODE,
+      name: INVESTOR_NAME,
+      email: INVESTOR_EMAIL,
+      wallet: INVESTOR_WALLET,
+      createdAt: Date.now()
+    });
+    saveAdmin();
+  } else if (existing.email !== INVESTOR_EMAIL) {
+    existing.email = INVESTOR_EMAIL;
+    saveAdmin();
+  }
+}
+
+/* ============================================================
+   COMPUTED
+   ============================================================ */
+function myTranches() { return admin.tranches.filter(t => t.investorId === INVESTOR_ID); }
+function myActiveTranches() { return myTranches().filter(t => !t.returned); }
+function myPayouts() { return admin.payouts.filter(p => p.investorId === INVESTOR_ID); }
+function trancheStatus(t) {
+  if (t.returned) return "matured";
+  if (Date.now() >= new Date(t.lockedUntil).getTime()) return "unlocked";
+  return "locked";
+}
+function daysUntil(iso) {
+  const diff = new Date(iso).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / 86400000));
+}
+function totalCapitalUsd() { return myActiveTranches().reduce((s, t) => s + t.amount * price(t.asset), 0); }
+function lockedUsd() {
+  return myActiveTranches().filter(t => trancheStatus(t) === "locked")
+    .reduce((s, t) => s + t.amount * price(t.asset), 0);
+}
+function unlockedUsd() {
+  return myActiveTranches().filter(t => trancheStatus(t) === "unlocked")
+    .reduce((s, t) => s + t.amount * price(t.asset), 0);
+}
+function totalPaidUsd() { return myPayouts().reduce((s, p) => s + p.usdValue, 0); }
+function weeklyProfitUsd() { return totalCapitalUsd() * WEEKLY_RATE; }
+
+/* ============================================================
+   CYCLE
+   ============================================================ */
+function cycleInfo() {
+  const d = now();
+  const day = d.getDay();
+  const monday = new Date(d);
+  const diff = (day === 0 ? -6 : 1 - day);
+  monday.setDate(d.getDate() + diff);
+  monday.setHours(0,0,0,0);
+  const fridayEnd = new Date(monday); fridayEnd.setDate(monday.getDate() + 4); fridayEnd.setHours(23,59,59,999);
+  const saturdayStart = new Date(monday); saturdayStart.setDate(monday.getDate() + 5); saturdayStart.setHours(0,0,0,0);
+  const saturdayEnd = new Date(saturdayStart); saturdayEnd.setHours(23,59,59,999);
+  const nextMonday = new Date(monday); nextMonday.setDate(monday.getDate() + 7);
+
+  let phase, target, label;
+  if (day >= 1 && day <= 5) { phase = "trading"; target = fridayEnd; label = "Trading Phase"; }
+  else if (day === 6) { phase = "payout"; target = saturdayEnd; label = "Payout Day"; }
+  else { phase = "rest"; target = nextMonday; label = "Settlement Day"; }
+
+  const diffMs = Math.max(0, target - d);
+  const days = Math.floor(diffMs / 86400000);
+  const hours = Math.floor((diffMs % 86400000) / 3600000);
+  const mins = Math.floor((diffMs % 3600000) / 60000);
+  const totalWeek = fridayEnd - monday;
+  const elapsed = Math.min(totalWeek, Math.max(0, d - monday));
+  const progress = totalWeek > 0 ? (elapsed / totalWeek) * 100 : 0;
+
+  return { phase, label, days, hours, mins, progress, monday, fridayEnd, saturdayStart, saturdayEnd };
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function normalizeId(id) {
+  return (id || "").replace(/\s+/g, "").trim().toUpperCase();
+}
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) {
+    let dummy = 0;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) dummy |= 1;
+    return dummy === 0 && false;
+  }
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return result === 0;
+}
+function readSession() {
+  try { const raw = localStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; }
+  catch { return null; }
+}
+function writeSession(obj) { localStorage.setItem(SESSION_KEY, JSON.stringify(obj)); }
+function clearSession() { localStorage.removeItem(SESSION_KEY); }
+
+function tryLogin() {
+  const input = document.getElementById("investor-id-input");
+  const errorEl = document.getElementById("login-error");
+  const btn = document.getElementById("login-btn");
+
+  if (Date.now() < loginLockedUntil) {
+    const wait = Math.ceil((loginLockedUntil - Date.now()) / 1000);
+    errorEl.textContent = `Too many attempts. Try again in ${wait}s.`;
+    return;
+  }
+  const raw = input.value;
+  if (!raw.trim()) {
+    errorEl.textContent = "Enter your Investor ID";
+    input.classList.add("invalid");
+    input.focus();
+    return;
+  }
+  const match = timingSafeEqual(normalizeId(raw), normalizeId(INVESTOR_CODE));
+  if (!match) {
+    loginAttempts++;
+    if (loginAttempts >= MAX_ATTEMPTS) {
+      loginLockedUntil = Date.now() + LOCKOUT_MS;
+      loginAttempts = 0;
+      errorEl.textContent = "Too many attempts. Try again in 60s.";
+    } else {
+      errorEl.textContent = "Invalid Investor ID";
+    }
+    input.classList.add("invalid");
+    return;
+  }
+
+  loginAttempts = 0;
+  loginLockedUntil = 0;
+  input.classList.remove("invalid");
+  errorEl.textContent = "";
+  btn.disabled = true;
+  btn.textContent = "Verifying…";
+
+  setTimeout(() => {
+    writeSession({
+      investorId: INVESTOR_CODE,
+      investorName: INVESTOR_NAME,
+      loggedInAt: Date.now()
+    });
+    btn.disabled = false;
+    btn.textContent = "Verify Your Identity →";
+    enterApp();
+  }, 350);
+}
+
+function showLogin() {
+  document.getElementById("login-view").classList.remove("hidden");
+  document.getElementById("app-view").classList.remove("active");
+  document.getElementById("investor-id-input").value = "";
+  document.getElementById("login-error").textContent = "";
+  document.getElementById("investor-id-input").classList.remove("invalid");
+  document.getElementById("login-btn").disabled = false;
+  document.getElementById("login-btn").textContent = "Verify Your Identity →";
+  hideIdleWarning();
+  stopIdleTimers();
+  hideBot();
+  document.getElementById("bot-toggle").classList.remove("show");
+  botShownThisSession = false;
+  setTimeout(() => document.getElementById("investor-id-input").focus(), 100);
+}
+
+function enterApp() {
+  document.getElementById("login-view").classList.add("hidden");
+  document.getElementById("app-view").classList.add("active");
+  renderAll();
+  startIdleTimer();
+  document.getElementById("bot-toggle").classList.add("show");
+  // Show bot welcome after a short delay
+  if (!botShownThisSession) {
+    setTimeout(() => { showBotWelcome(); botShownThisSession = true; }, 900);
+  }
+}
+
+function logout(reason = "manual") {
+  clearSession();
+  pendingClaim = null;
+  document.getElementById("review-overlay").classList.remove("open");
+  stopIdleTimers();
+  hideIdleWarning();
+  hideBot();
+  showLogin();
+  if (reason === "idle") toast("Signed out due to inactivity", "ok");
+  else if (reason === "manual") toast("Signed out", "ok");
+}
+
+/* ============================================================
+   IDLE TIMERS
+   ============================================================ */
+function stopIdleTimers() {
+  if (idleTimer) clearTimeout(idleTimer);
+  if (warningTimer) clearTimeout(warningTimer);
+  if (warningCountdownTimer) clearInterval(warningCountdownTimer);
+  idleTimer = null; warningTimer = null; warningCountdownTimer = null; warningEndsAt = null;
+}
+function startIdleTimer() { resetIdleTimer(); }
+function resetIdleTimer() {
+  if (!readSession()) return;
+  stopIdleTimers();
+  hideIdleWarning();
+  warningEndsAt = Date.now() + IDLE_TIMEOUT_MS;
+  warningTimer = setTimeout(() => showIdleWarning(), IDLE_TIMEOUT_MS - IDLE_WARNING_MS);
+  idleTimer = setTimeout(() => logout("idle"), IDLE_TIMEOUT_MS);
+}
+function showIdleWarning() {
+  document.getElementById("idle-banner").classList.add("show");
+  updateIdleCount();
+  if (warningCountdownTimer) clearInterval(warningCountdownTimer);
+  warningCountdownTimer = setInterval(updateIdleCount, 1000);
+}
+function updateIdleCount() {
+  const countEl = document.getElementById("idle-count");
+  if (!warningEndsAt) { countEl.textContent = "0"; return; }
+  const remaining = Math.max(0, Math.ceil((warningEndsAt - Date.now()) / 1000));
+  countEl.textContent = remaining;
+  if (remaining <= 0) clearInterval(warningCountdownTimer);
+}
+function hideIdleWarning() {
+  document.getElementById("idle-banner").classList.remove("show");
+  if (warningCountdownTimer) clearInterval(warningCountdownTimer);
+  warningCountdownTimer = null;
+}
+function staySignedIn() { resetIdleTimer(); toast("Welcome back", "ok"); }
+
+ACTIVITY_EVENTS.forEach(evt => {
+  window.addEventListener(evt, () => { if (readSession()) resetIdleTimer(); }, { passive: true });
+});
+window.addEventListener("storage", e => {
+  if (e.key === SESSION_KEY && !e.newValue) {
+    if (readSession() === null) {
+      document.getElementById("app-view").classList.remove("active");
+      document.getElementById("login-view").classList.remove("hidden");
+      stopIdleTimers();
+      hideBot();
+      document.getElementById("bot-toggle").classList.remove("show");
+    }
+  }
+});
+
+/* ============================================================
+   BOT WELCOME
+   ============================================================ */
+function showBotWelcome() {
+  const bubble = document.getElementById("bot-bubble");
+  const msgEl = document.getElementById("bot-message");
+  const badge = document.getElementById("bot-badge");
+
+  const hasCapital = totalCapitalUsd() > 0;
+  const name = INVESTOR_NAME;
+  let message;
+  if (hasCapital) {
+    const cap = fmtUsd(totalCapitalUsd());
+    message = `🎄 Merry Christmas, ${name}! Ho ho ho! You currently have $${cap} invested. Your weekly payout lands Saturday — claim it before midnight. Need help? I'm right here.`;
+  } else {
+    message = `🎄 Merry Christmas, ${name}! Ho ho ho! You're all set up — no capital invested yet. Once you fund your account, your weekly 2% payout will start flowing every Saturday. Contact the admin to get started.`;
+  }
+
+  // Typewriter reveal
+  msgEl.innerHTML = "";
+  bubble.classList.add("show");
+  badge.style.display = "none";
+
+  if (botTypeTimer) clearTimeout(botTypeTimer);
+  let i = 0;
+  const cursor = document.createElement("span");
+  cursor.className = "cursor";
+  msgEl.appendChild(cursor);
+
+  function type() {
+    if (i < message.length) {
+      cursor.insertAdjacentText("beforebegin", message.charAt(i));
+      i++;
+      botTypeTimer = setTimeout(type, 18);
+    } else {
+      cursor.remove();
+    }
+  }
+  type();
+}
+
+function hideBot() {
+  document.getElementById("bot-bubble").classList.remove("show");
+  if (botTypeTimer) { clearTimeout(botTypeTimer); botTypeTimer = null; }
+}
+
+function reopenBot() {
+  showBotWelcome();
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderHeader() {
+  document.getElementById("chip-avatar").textContent = "U";
+  document.getElementById("chip-name").textContent = INVESTOR_NAME;
+  document.getElementById("chip-email").textContent = INVESTOR_EMAIL;
+  document.getElementById("chip-id").textContent = INVESTOR_CODE;
+}
+
+function renderOverview() {
+  const cap = totalCapitalUsd();
+  const locked = lockedUsd();
+  const unlocked = unlockedUsd();
+  const earned = totalPaidUsd();
+  const hasInvestment = myActiveTranches().length > 0;
+
+  document.getElementById("not-invested-banner").style.display = hasInvestment ? "none" : "block";
+
+  document.getElementById("kpi-capital").textContent = `$${fmtUsd(cap)}`;
+  const sub = myActiveTranches().length;
+  document.getElementById("kpi-capital-sub").innerHTML = sub > 0
+    ? `<span class="pill">${sub} active tranche${sub === 1 ? "" : "s"}</span>`
+    : `<span class="pill">not invested yet</span>`;
+
+  document.getElementById("kpi-locked").textContent = `$${fmtUsd(locked)}`;
+  document.getElementById("kpi-locked-sub").innerHTML = locked > 0
+    ? `<span class="pill amber">until maturity</span>`
+    : `<span class="pill">none</span>`;
+
+  document.getElementById("kpi-unlocked").textContent = `$${fmtUsd(unlocked)}`;
+  document.getElementById("kpi-unlocked-sub").innerHTML = unlocked > 0
+    ? `<span class="pill blue">ready to claim</span>`
+    : `<span class="pill">none</span>`;
+
+  document.getElementById("kpi-earned").textContent = `$${fmtUsd(earned)}`;
+  const payoutCount = myPayouts().length;
+  document.getElementById("kpi-earned-sub").innerHTML =
+    `<span class="pill green">${payoutCount} payment${payoutCount === 1 ? "" : "s"}</span>`;
+
+  const c = cycleInfo();
+  const pill = document.getElementById("phase-pill");
+  pill.className = "phase-pill" + (c.phase === "payout" ? " sat" : c.phase === "rest" ? " sun" : "");
+  document.getElementById("phase-text").textContent = c.label;
+  document.getElementById("cd-d").textContent = c.days;
+  document.getElementById("cd-h").textContent = String(c.hours).padStart(2,"0");
+  document.getElementById("cd-m").textContent = String(c.mins).padStart(2,"0");
+  document.getElementById("cycle-bar-fill").style.width = `${c.progress.toFixed(1)}%`;
+
+  const note = document.getElementById("cycle-note");
+  if (c.phase === "trading") note.textContent = "Trading is live. The cycle closes Friday 23:59. Weekly profit lands Saturday.";
+  else if (c.phase === "payout") note.textContent = "Payout day. Claim your weekly profit before midnight.";
+  else note.textContent = "Settlement day. The next trading cycle starts Monday 00:00.";
+
+  const weekly = weeklyProfitUsd();
+  document.getElementById("weekly-amount").textContent = `$${fmtUsd(weekly)}`;
+  const status = document.getElementById("weekly-status");
+  if (weekly <= 0) status.textContent = "No active capital invested yet.";
+  else if (c.phase === "payout") {
+    const today = now().toDateString();
+    const already = myPayouts().some(p => p.type !== "maturity" && new Date(p.ts).toDateString() === today);
+    status.textContent = already ? "Profit already claimed this Saturday." : "Payout day is active. Claim on the My Tranches tab.";
+  } else if (c.phase === "trading") {
+    status.textContent = "Next payout: Saturday. The cycle closes Friday 23:59.";
+  } else {
+    status.textContent = "Settlement day. Payout window closed Saturday 23:59.";
+  }
+
+  const events = [];
+  myTranches().forEach(t => {
+    events.push({
+      ts: new Date(t.startedAt).getTime(),
+      text: `Invested ${fmtNum(t.amount)} ${t.asset} · ${LOCK_TERMS[t.lockTerm]?.label || t.lockTerm}`
+    });
+  });
+  myPayouts().forEach(p => {
+    events.push({
+      ts: p.ts,
+      text: `${p.type === "maturity" ? "Principal returned" : "Weekly profit"} · ${fmtNum(p.amount)} ${p.asset}`
+    });
+  });
+  events.sort((a, b) => b.ts - a.ts);
+  const raEl = document.getElementById("recent-activity");
+  if (!events.length) {
+    raEl.innerHTML = `<div class="empty">No activity yet. Your first investment will appear here.</div>`;
+  } else {
+    raEl.innerHTML = events.slice(0, 6).map(e => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:12px">
+        <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)">${e.text}</div>
+        <div class="mono muted" style="font-size:var(--fs-xs);flex-shrink:0">${new Date(e.ts).toLocaleString()}</div>
+      </div>
+    `).join("");
+  }
+}
+
+function renderTranches() {
+  const el = document.getElementById("tranches-table");
+  const tranches = myTranches();
+  if (!tranches.length) {
+    el.innerHTML = `<div class="empty">No tranches yet. Contact the admin to make your first investment.</div>`;
+  } else {
+    el.innerHTML = `<table class="card-style"><thead><tr>
+      <th>Asset</th><th>Amount</th><th>USD Value</th><th>Lock</th><th>Started</th><th>Unlocks</th><th>Days Left</th><th>Status</th>
+      </tr></thead><tbody>${[...tranches].sort((a,b) => new Date(b.startedAt) - new Date(a.startedAt)).map(t => {
+        const st = trancheStatus(t);
+        const usd = t.amount * price(t.asset);
+        const days = st === "locked" ? daysUntil(t.lockedUntil) : 0;
+        return `<tr>
+          <td data-label="Asset"><span class="asset-tag"><span class="asset-dot ${t.asset}">${t.asset[0]}</span>${t.asset}</span></td>
+          <td data-label="Amount" class="mono">${fmtNum(t.amount)}</td>
+          <td data-label="USD Value" class="mono"><strong>$${fmtUsd(usd)}</strong></td>
+          <td data-label="Lock" class="mono">${LOCK_TERMS[t.lockTerm]?.label || t.lockTerm}</td>
+          <td data-label="Started" class="mono muted">${new Date(t.startedAt).toLocaleDateString()}</td>
+          <td data-label="Unlocks" class="mono">${new Date(t.lockedUntil).toLocaleDateString()}</td>
+          <td data-label="Days Left" class="mono">${st === "locked" ? days : "—"}</td>
+          <td data-label="Status"><span class="status ${st}">● ${st}</span></td>
+        </tr>`;
+      }).join("")}</tbody></table>`;
+  }
+
+  const weekly = weeklyProfitUsd();
+  const unlockedTotal = unlockedUsd();
+  const today = now().toDateString();
+  const claimedToday = myPayouts().some(p => p.type !== "maturity" && new Date(p.ts).toDateString() === today);
+
+  document.getElementById("claim-profit-amount").textContent = `$${fmtUsd(weekly)}`;
+  document.getElementById("claim-maturity-amount").textContent = `$${fmtUsd(unlockedTotal)}`;
+
+  const profitStatus = document.getElementById("claim-profit-status");
+  const profitCard = document.getElementById("profit-card");
+  const c = cycleInfo();
+  profitCard.classList.toggle("active", c.phase === "payout" && !claimedToday && weekly > 0);
+
+  if (weekly <= 0) profitStatus.textContent = "No active capital to generate profit.";
+  else if (claimedToday) profitStatus.textContent = "Already claimed this Saturday.";
+  else if (c.phase === "payout") profitStatus.textContent = "Payout day. Complete the form to claim.";
+  else profitStatus.textContent = `Next payout: Saturday.`;
+
+  const maturityStatus = document.getElementById("claim-maturity-status");
+  if (unlockedTotal <= 0) maturityStatus.textContent = "No matured capital yet.";
+  else maturityStatus.textContent = "Ready to claim — available any day.";
+
+  document.getElementById("maturity-card-panel").style.display = unlockedTotal > 0 ? "block" : "none";
+
+  updateClaimButtons();
+}
+
+function renderNetworks(assetSelId, netSelId) {
+  const asset = document.getElementById(assetSelId).value;
+  const sel = document.getElementById(netSelId);
+  const nets = NETWORKS[asset] || [];
+  sel.innerHTML = nets.map(n => `<option value="${n.id}">${n.label}</option>`).join("");
+  if (nets[0]) sel.value = nets[0].id;
+}
+
+function validateWallet(walletInputId, hintId, netSelId) {
+  const net = document.getElementById(netSelId).value;
+  const input = document.getElementById(walletInputId);
+  const hint = document.getElementById(hintId);
+  const addr = input.value.trim();
+  const rule = ADDRESS_RULES[net];
+  input.classList.remove("valid", "invalid");
+  hint.className = "field-hint";
+  if (!addr) { hint.textContent = rule ? rule.hint : ""; return false; }
+  if (rule && !rule.regex.test(addr)) {
+    input.classList.add("invalid");
+    hint.textContent = `Invalid address — ${rule.hint}`;
+    hint.classList.add("err");
+    return false;
+  }
+  input.classList.add("valid");
+  hint.textContent = "Looks valid";
+  hint.classList.add("ok");
+  return true;
+}
+
+function updateClaimButtons() {
+  const c = cycleInfo();
+  const weekly = weeklyProfitUsd();
+  const today = now().toDateString();
+  const claimedToday = myPayouts().some(p => p.type !== "maturity" && new Date(p.ts).toDateString() === today);
+  const profitValid = validateWallet("profit-wallet", "profit-wallet-hint", "profit-network");
+  const profitBtn = document.getElementById("profit-claim-btn");
+  profitBtn.disabled = !(c.phase === "payout" && profitValid && weekly > 0 && !claimedToday);
+
+  const pAsset = document.getElementById("profit-asset").value;
+  const pNet = document.getElementById("profit-network").value;
+  const netObj = (NETWORKS[pAsset] || []).find(n => n.id === pNet);
+  const feeUnit = pAsset === "USDT" && netObj && netObj.id === "trc20" ? "TRX" : pAsset;
+  document.getElementById("profit-fee").textContent = netObj ? `${netObj.fee} ${feeUnit}` : "—";
+
+  const unlockedTotal = unlockedUsd();
+  const matValid = validateWallet("maturity-wallet", "maturity-wallet-hint", "maturity-network");
+  const matBtn = document.getElementById("maturity-claim-btn");
+  matBtn.disabled = !(matValid && unlockedTotal > 0);
+}
+
+function claimProfit() {
+  const c = cycleInfo();
+  if (c.phase !== "payout") return toast("Payouts are only available on Saturday", "err");
+  const today = now().toDateString();
+  if (myPayouts().some(p => p.type !== "maturity" && new Date(p.ts).toDateString() === today))
+    return toast("Already claimed this Saturday", "err");
+  if (!validateWallet("profit-wallet", "profit-wallet-hint", "profit-network"))
+    return toast("Invalid wallet address", "err");
+  const usd = weeklyProfitUsd();
+  if (usd <= 0) return toast("No capital invested", "err");
+
+  const asset = document.getElementById("profit-asset").value;
+  const net = document.getElementById("profit-network").value;
+  const address = document.getElementById("profit-wallet").value.trim();
+  const p = price(asset);
+  const grossAmount = usd / p;
+  const fee = (NETWORKS[asset] || []).find(n => n.id === net)?.fee || 0;
+  const netAmount = Math.max(0, grossAmount - fee);
+  const netLabel = (NETWORKS[asset] || []).find(n => n.id === net)?.label || net;
+
+  document.getElementById("review-title").textContent = "Confirm Weekly Profit";
+  document.getElementById("review-rows").innerHTML = `
+    <div class="review-row"><span>Type</span><span>Weekly Profit</span></div>
+    <div class="review-row"><span>Amount</span><span>$${fmtUsd(usd)}</span></div>
+    <div class="review-row"><span>You receive</span><span>${fmtNum(netAmount)} ${asset}</span></div>
+    <div class="review-row"><span>Network</span><span>${netLabel}</span></div>
+    <div class="review-row"><span>Network fee</span><span>${fee} ${asset}</span></div>
+    <div class="review-row"><span>Destination</span><span>${address.slice(0,8)}…${address.slice(-6)}</span></div>
+  `;
+  document.getElementById("review-overlay").classList.add("open");
+  pendingClaim = { kind: "profit", asset, net, address, usd, grossAmount, fee, netAmount };
+}
+
+function claimMaturity() {
+  if (!validateWallet("maturity-wallet", "maturity-wallet-hint", "maturity-network"))
+    return toast("Invalid wallet address", "err");
+  const unlocked = myActiveTranches().filter(t => trancheStatus(t) === "unlocked");
+  if (!unlocked.length) return toast("No matured capital available", "err");
+
+  const usd = unlocked.reduce((s, t) => s + t.amount * price(t.asset), 0);
+  const asset = document.getElementById("maturity-asset").value;
+  const net = document.getElementById("maturity-network").value;
+  const address = document.getElementById("maturity-wallet").value.trim();
+  const p = price(asset);
+  const grossAmount = usd / p;
+  const fee = (NETWORKS[asset] || []).find(n => n.id === net)?.fee || 0;
+  const netAmount = Math.max(0, grossAmount - fee);
+  const netLabel = (NETWORKS[asset] || []).find(n => n.id === net)?.label || net;
+
+  document.getElementById("review-title").textContent = "Confirm Matured Capital";
+  document.getElementById("review-rows").innerHTML = `
+    <div class="review-row"><span>Type</span><span>Matured Capital</span></div>
+    <div class="review-row"><span>Total value</span><span>$${fmtUsd(usd)}</span></div>
+    <div class="review-row"><span>Tranches</span><span>${unlocked.length}</span></div>
+    <div class="review-row"><span>You receive</span><span>${fmtNum(netAmount)} ${asset}</span></div>
+    <div class="review-row"><span>Network</span><span>${netLabel}</span></div>
+    <div class="review-row"><span>Network fee</span><span>${fee} ${asset}</span></div>
+    <div class="review-row"><span>Destination</span><span>${address.slice(0,8)}…${address.slice(-6)}</span></div>
+  `;
+  document.getElementById("review-overlay").classList.add("open");
+  pendingClaim = { kind: "maturity", asset, net, address, usd, grossAmount, fee, netAmount, trancheIds: unlocked.map(t => t.id) };
+}
+
+function confirmClaim() {
+  if (!pendingClaim) return;
+  const { kind, asset, net, address, usd, netAmount, fee, grossAmount } = pendingClaim;
+
+  if (kind === "profit") {
+    admin.payouts.push({
+      id: crypto.randomUUID(), investorId: INVESTOR_ID, type: "profit",
+      asset, network: net, amount: netAmount, grossAmount, fee,
+      usdValue: usd, wallet: address, ts: Date.now()
+    });
+    toast(`Weekly profit sent: ${fmtNum(netAmount)} ${asset}`, "ok");
+  } else if (kind === "maturity") {
+    pendingClaim.trancheIds.forEach(id => {
+      const t = admin.tranches.find(x => x.id === id);
+      if (t) { t.returned = true; t.returnedAt = Date.now(); }
+    });
+    admin.payouts.push({
+      id: crypto.randomUUID(), investorId: INVESTOR_ID, type: "maturity",
+      asset, network: net, amount: netAmount, grossAmount, fee,
+      usdValue: usd, wallet: address, ts: Date.now(), trancheIds: pendingClaim.trancheIds
+    });
+    toast(`Matured capital sent: ${fmtNum(netAmount)} ${asset}`, "ok");
+  }
+
+  saveAdmin();
+  pendingClaim = null;
+  document.getElementById("review-overlay").classList.remove("open");
+  renderAll();
+}
+
+function renderPayouts() {
+  const el = document.getElementById("payout-history");
+  const list = [...myPayouts()].sort((a,b) => b.ts - a.ts);
+  if (!list.length) { el.innerHTML = `<div class="empty">No payouts yet.</div>`; return; }
+  el.innerHTML = `<table class="card-style"><thead><tr>
+    <th>Date</th><th>Type</th><th>Asset</th><th>Network</th><th>Amount</th><th>USD</th><th>Wallet</th><th>Status</th>
+    </tr></thead><tbody>${list.map(p => `<tr>
+      <td data-label="Date" class="mono">${new Date(p.ts).toLocaleString()}</td>
+      <td data-label="Type" class="mono">${p.type === "maturity" ? "Principal" : "Profit"}</td>
+      <td data-label="Asset"><span class="asset-tag"><span class="asset-dot ${p.asset}">${p.asset[0]}</span>${p.asset}</span></td>
+      <td data-label="Network" class="mono">${p.network || "—"}</td>
+      <td data-label="Amount" class="mono">${fmtNum(p.amount)}</td>
+      <td data-label="USD" class="mono"><strong>$${fmtUsd(p.usdValue)}</strong></td>
+      <td data-label="Wallet" class="mono muted">${p.wallet.slice(0,10)}…${p.wallet.slice(-4)}</td>
+      <td data-label="Status"><span class="status paid">● paid</span></td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function renderActivity() {
+  const el = document.getElementById("feed");
+  const trades = (sys.trades || []).slice(-30).reverse();
+  if (!trades.length) { el.innerHTML = `<div class="empty">No trading activity yet.</div>`; return; }
+  el.innerHTML = trades.map(t => {
+    const side = t.side === "BUY" ? "buy" : "sell";
+    const pnl = t.pnl || 0;
+    const pnlCls = pnl >= 0 ? "pos" : "neg";
+    const pnlTxt = `${pnl >= 0 ? "+" : "-"}$${fmtUsd(Math.abs(pnl))}`;
+    return `<div class="feed-item">
+      <div class="feed-left">
+        <div class="side-badge ${side}">${t.side === "BUY" ? "B" : "S"}</div>
+        <div style="min-width:0">
+          <div class="feed-title">${t.side} ${t.asset}</div>
+          <div class="feed-meta">${new Date(t.ts).toLocaleString()}</div>
+        </div>
+      </div>
+      <div class="feed-right">
+        <div class="feed-price">${fmtNum(t.amount)} @ $${fmtUsd(t.price || 0)}</div>
+        <div class="feed-pnl ${pnlCls}">${pnlTxt}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function toast(msg, type = "ok") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById("login-btn").addEventListener("click", tryLogin);
+document.getElementById("investor-id-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); tryLogin(); }
+});
+document.getElementById("investor-id-input").addEventListener("input", e => {
+  e.target.classList.remove("invalid");
+  document.getElementById("login-error").textContent = "";
+});
+
+document.getElementById("logout-btn").addEventListener("click", () => logout("manual"));
+document.getElementById("idle-stay-btn").addEventListener("click", staySignedIn);
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab");
+  if (!t) return;
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  const name = t.dataset.tab;
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+  if (name === "overview") renderOverview();
+  if (name === "tranches") renderTranches();
+  if (name === "payouts") renderPayouts();
+  if (name === "activity") renderActivity();
+});
+
+document.getElementById("profit-asset").addEventListener("change", () => { renderNetworks("profit-asset", "profit-network"); updateClaimButtons(); });
+document.getElementById("profit-network").addEventListener("change", updateClaimButtons);
+document.getElementById("profit-wallet").addEventListener("input", updateClaimButtons);
+document.getElementById("maturity-asset").addEventListener("change", () => { renderNetworks("maturity-asset", "maturity-network"); updateClaimButtons(); });
+document.getElementById("maturity-network").addEventListener("change", updateClaimButtons);
+document.getElementById("maturity-wallet").addEventListener("input", updateClaimButtons);
+
+document.getElementById("profit-claim-btn").addEventListener("click", claimProfit);
+document.getElementById("maturity-claim-btn").addEventListener("click", claimMaturity);
+
+document.getElementById("review-cancel").addEventListener("click", () => {
+  pendingClaim = null;
+  document.getElementById("review-overlay").classList.remove("open");
+});
+document.getElementById("review-confirm").addEventListener("click", confirmClaim);
+document.getElementById("review-overlay").addEventListener("click", e => {
+  if (e.target.id === "review-overlay") {
+    pendingClaim = null;
+    document.getElementById("review-overlay").classList.remove("open");
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("review-overlay").classList.contains("open")) {
+    pendingClaim = null;
+    document.getElementById("review-overlay").classList.remove("open");
+  }
+});
+
+/* Bot controls */
+document.getElementById("bot-close").addEventListener("click", () => {
+  hideBot();
+  document.getElementById("bot-badge").style.display = "grid";
+});
+document.getElementById("bot-dismiss").addEventListener("click", () => {
+  hideBot();
+  document.getElementById("bot-badge").style.display = "grid";
+});
+document.getElementById("bot-cta").addEventListener("click", () => {
+  hideBot();
+  // Jump to overview tab
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelector('.tab[data-tab="overview"]').classList.add("active");
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-overview"));
+  renderOverview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+document.getElementById("bot-toggle").addEventListener("click", () => {
+  const bubble = document.getElementById("bot-bubble");
+  if (bubble.classList.contains("show")) {
+    hideBot();
+    document.getElementById("bot-badge").style.display = "grid";
+  } else {
+    reopenBot();
+    document.getElementById("bot-badge").style.display = "none";
+  }
+});
+
+/* ============================================================
+   RENDER ALL
+   ============================================================ */
+function renderAll() {
+  renderHeader();
+  renderOverview();
+  renderTranches();
+  renderPayouts();
+  renderActivity();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+initSnowfall();
+ensureSeed();
+renderNetworks("profit-asset", "profit-network");
+renderNetworks("maturity-asset", "maturity-network");
+
+if (readSession()) {
+  enterApp();
+} else {
+  showLogin();
+}
+
+setInterval(() => {
+  sys = loadSys();
+  admin = loadAdmin();
+  if (readSession()) renderAll();
+}, 5000);
+</script>
+</body>
+</html>
